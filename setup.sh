@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # QuickStart 一键部署：安装 Docker -> 安装游戏模板 -> 启动网页面板
-# 用法：bash <(curl -fsSL https://cdn.jsdelivr.net/gh/<你>/<仓库>@v1/setup.sh)
+# 用法：bash <(curl -fsSL https://cdn.jsdelivr.net/gh/Amadeus1011/quickstart-games@main/setup.sh)
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/yourname/quickstart-games.git}"
+REPO_URL="${REPO_URL:-https://github.com/Amadeus1011/quickstart-games.git}"
 REPO_REF="${REPO_REF:-main}"
 INSTALL_DIR="${INSTALL_DIR:-/opt/quickstart}"
 GAMES_DIR="${GAMES_DIR:-/srv/games}"

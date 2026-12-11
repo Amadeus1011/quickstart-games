@@ -6,17 +6,30 @@
 
 ## 一键部署
 
+仓库为私有，服务器上需要带上 GitHub Token（`repo` 权限即可）：
+
 ```bash
-bash <(curl -fsSL https://cdn.jsdelivr.net/gh/<你>/<仓库>@v1.0.0/setup.sh)
+# 把 $GH_TOKEN 换成你的 PAT
+bash <(curl -fsSL -H "Authorization: token $GH_TOKEN" \
+  https://raw.githubusercontent.com/Amadeus1011/quickstart-games/main/setup.sh)
+```
+
+若把仓库改为公开，可以直接用 jsDelivr（国内更快）：
+
+```bash
+bash <(curl -fsSL https://cdn.jsdelivr.net/gh/Amadeus1011/quickstart-games@main/setup.sh)
 ```
 
 也可以先下载再执行（更安全，可以先看脚本内容）：
 
 ```bash
-curl -fsSLO https://cdn.jsdelivr.net/gh/<你>/<仓库>@v1.0.0/setup.sh
+curl -fsSLO https://raw.githubusercontent.com/Amadeus1011/quickstart-games/main/setup.sh
 less setup.sh
 sudo bash setup.sh
 ```
+
+> 私有仓库时，脚本内部 `git clone` 也需要凭证：
+> `REPO_URL=https://<PAT>@github.com/Amadeus1011/quickstart-games.git bash setup.sh`
 
 脚本做的事：安装 Docker 与 compose 插件 → 克隆本仓库到 `/opt/quickstart` → 把 `games/*` 复制到 `/srv/games`（已存在则跳过）→ 构建并启动面板容器 → 打印访问地址与随机密码。
 
