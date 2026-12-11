@@ -1,0 +1,23 @@
+name: game-tf2
+
+services:
+  server:
+    build: .
+    image: quickstart-tf2:latest
+    container_name: game-tf2
+    restart: unless-stopped
+    environment:
+      SRCDS_MAP: ${SRCDS_MAP:-ctf_2fort}
+      SRCDS_MAXPLAYERS: ${SRCDS_MAXPLAYERS:-24}
+      SRCDS_TICKRATE: ${SRCDS_TICKRATE:-66}
+      SRCDS_HOSTNAME: ${SRCDS_HOSTNAME:-QuickStart TF2 Server}
+      UPDATE_ON_START: ${UPDATE_ON_START:-1}
+    ports:
+      - "${GAME_PORT:-27015}:27015/udp"
+      - "${GAME_PORT:-27015}:27015/tcp"
+      - "${TV_PORT:-27020}:27020/udp"
+    volumes:
+      - ./data:/srv/tf2
+    stdin_open: true
+    tty: true
+    stop_grace_period: 30s

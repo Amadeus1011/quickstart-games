@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# QuickStart 一键部署：安装 Docker -> 安装游戏模板 -> 启动网页面板
+# 用法：bash <(curl -fsSL https://cdn.jsdelivr.net/gh/<你>/<仓库>@v1/setup.sh)
+set -euo pipefail
+
+REPO_URL="${REPO_URL:-https://github.com/yourname/quickstart-games.git}"
+REPO_REF="${REPO_REF:-main}"
+INSTALL_DIR="${INSTALL_DIR:-/opt/quickstart}"
+GAMES_DIR="${GAMES_DIR:-/srv/games}"
+PANEL_PORT="${PANEL_PORT:-8080}"
+PANEL_PASSWORD="${PANEL_PASSWORD:-}"
+
+say()  { printf '\033[1;32m[quickstart]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[quickstart]\033[0m %s\n' "$*"; }
+die()  { printf '\033[1;31m[quickstart]\033[0m %s\n' "$*" >&2; exit 1; }
+
+# 进程替换方式运行时需要 root
+if [ -z "${QUICKSTART_ROOT_OK:-}" ] && [ "$(id -u)" -ne 0 ]; then
+  die "请用 root 运行：sudo bash setup.sh"
+fi
+
+install_pkgs() {
+  if command -v dnf >/dev/null 2>&1; then
+    dnf install -y "$@"
+  elif command -v yum >/dev/null 2>&1; then
+    yum install -y "$@"
+  elif command -v apt-get >/dev/null 2>&1; then
+    apt-get update -y >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+  else
+    die "无法识别的系统，请手动安装 Docker 后重试"
+  fi
+}
+
+# ---------- 1. Docker ----------
+if ! command -v docker >/dev/null 2>&1; then
+  say "安装 Docker（国内走腾讯云镜像源）"
+  if command -v dnf >/dev/null 2>&1; then
+    dnf install -y dnf-plugins-core
+    dnf config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
+    dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  elif command -v yum >/dev/null 2>&1; then
+    yum install -y yum-utils
+    yum-config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
+    yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  else
+    curl -fsSL https://get.docker.com | sh
+  fi
+else
+  say "Docker 已安装，跳过"
+fi
+
+systemctl enable --now docker >/dev/null 2>&1 || warn "docker 服务启动可能失败，请检查 systemctl status docker"
+
+if ! docker compose version >/dev/null 2>&1; then
+  say "安装 docker compose 插件"
+  if command -v dnf >/dev/null 2>&1; then
+    dnf install -y docker-compose-plugin
+  elif command -v yum >/dev/null 2>&1; then
+    yum install -y docker-compose-plugin
+  else
+    curl -fsSL https://get.docker.com | sh
+  fi
+fi
+
+# 提示镜像加速（拉取 Docker Hub 镜像失败时使用）
+if [ ! -f /etc/docker/daemon.json ]; then
+  warn "如拉取镜像超时，可写 /etc/docker/daemon.json 配置 registry-mirrors 后 systemctl restart docker"
+fi
+
+# ---------- 2. 脚本仓库 ----------
+install_pkgs git curl >/dev/null 2>&1 || install_pkgs git curl
+
+SRC=""
+SELF="${BASH_SOURCE[0]:-}"
+if [ -n "$SELF" ] && [ -f "$SELF" ]; then
+  CANDIDATE="$(cd "$(dirname "$SELF")" && pwd)"
+  if [ -d "$CANDIDATE/games" ] && [ -d "$CANDIDATE/panel" ]; then
+    SRC="$CANDIDATE"
+    say "使用本地脚本目录：$SRC"
+  fi
+fi
+
+if [ -z "$SRC" ]; then
+  mkdir -p "$INSTALL_DIR"
+  if [ -d "$INSTALL_DIR/.git" ]; then
+    say "更新脚本仓库"
+    git -C "$INSTALL_DIR" fetch --depth 1 origin "$REPO_REF"
+    git -C "$INSTALL_DIR" reset --hard FETCH_HEAD
+  else
+    say "克隆脚本仓库：$REPO_URL"
+    if ! git clone --depth 1 -b "$REPO_REF" "$REPO_URL" "$INSTALL_DIR"; then
+      die "克隆失败。请设置 REPO_URL / REPO_REF 指向你自己的仓库，或使用 Gitee 镜像"
+    fi
+  fi
+  SRC="$INSTALL_DIR"
+fi
+
+# ---------- 3. 游戏模板 ----------
+mkdir -p "$GAMES_DIR"
+for game_path in "$SRC"/games/*/; do
+  [ -d "$game_path" ] || continue
+  slug="$(basename "$game_path")"
+  target="$GAMES_DIR/$slug"
+  if [ -d "$target" ]; then
+    say "游戏已存在，仅更新描述：$slug"
+    cp -f "$game_path/meta.json" "$target/meta.json" 2>/dev/null || true
+  else
+    say "安装游戏模板：$slug"
+    cp -a "$game_path" "$target"
+  fi
+done
+
+# ---------- 4. 面板 ----------
+mkdir -p "$INSTALL_DIR"
+PASSWORD_FILE="$INSTALL_DIR/panel-password.txt"
+if [ -z "$PANEL_PASSWORD" ] && [ -f "$PASSWORD_FILE" ]; then
+  PANEL_PASSWORD="$(cat "$PASSWORD_FILE")"
+  say "复用已有面板密码（$PASSWORD_FILE）"
+fi
+if [ -z "$PANEL_PASSWORD" ]; then
+  PANEL_PASSWORD="$(tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
+  printf '%s\n' "$PANEL_PASSWORD" > "$PASSWORD_FILE"
+  chmod 600 "$PASSWORD_FILE"
+fi
+
+SECRET_FILE="$INSTALL_DIR/panel-secret.txt"
+if [ -f "$SECRET_FILE" ]; then
+  PANEL_SECRET="$(cat "$SECRET_FILE")"
+else
+  PANEL_SECRET="$(tr -dc 'a-f0-9' </dev/urandom 2>/dev/null | head -c 32 || true)"
+  printf '%s\n' "$PANEL_SECRET" > "$SECRET_FILE"
+  chmod 600 "$SECRET_FILE"
+fi
+
+say "构建面板镜像"
+if ! docker build -q -t quickstart-panel:latest "$SRC/panel"; then
+  die "面板镜像构建失败，常见原因是访问 Docker Hub 超时。
+请先配置镜像加速后重新运行本脚本（可重复执行）：
+  mkdir -p /etc/docker
+  printf '%s\\n' '{\"registry-mirrors\":[\"https://docker.m.daocloud.io\"]}' > /etc/docker/daemon.json
+  systemctl restart docker"
+fi
+
+say "启动面板容器"
+docker rm -f quickstart-panel >/dev/null 2>&1 || true
+docker run -d --name quickstart-panel --restart unless-stopped \
+  -p "${PANEL_PORT}:8080" \
+  -e PANEL_PASSWORD="$PANEL_PASSWORD" \
+  -e PANEL_SECRET="$PANEL_SECRET" \
+  -e GAMES_DIR="$GAMES_DIR" \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$GAMES_DIR":"$GAMES_DIR" \
+  quickstart-panel:latest >/dev/null
+
+# ---------- 5. 输出 ----------
+PUBLIC_IP="$(curl -fsS --max-time 5 http://metadata.tencentyun.com/latest/meta-data/public-ipv4 2>/dev/null \
+  || curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null \
+  || echo '服务器公网IP')"
+
+cat <<EOF
+
+============================================================
+ 部署完成
+
+ 面板地址： http://$PUBLIC_IP:$PANEL_PORT
+ 面板密码： $PANEL_PASSWORD   （已保存到 $INSTALL_DIR/panel-password.txt）
+ 游戏目录： $GAMES_DIR
+
+ 下一步：
+   1. 安全组放行 TCP $PANEL_PORT（建议只对自己的 IP 开放）
+   2. 打开面板，点对应游戏的「启动」，首次会自动下载镜像与服务端
+   3. 游戏端口见面板卡片上的提示，需同时在安全组放行
+
+ 管理命令：
+   docker logs -f quickstart-panel      # 面板日志
+   docker restart quickstart-panel      # 重启面板
+============================================================
+EOF

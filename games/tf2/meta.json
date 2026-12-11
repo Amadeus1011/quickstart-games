@@ -1,0 +1,7 @@
+{
+  "name": "Team Fortress 2",
+  "description": "免费（F2P）Steam 游戏的官方专用服务器，约 1GB 内存起步，首次下载约 15GB。",
+  "ports": ["27015/udp", "27015/tcp", "27020/udp"],
+  "appid": 232250,
+  "docs": "https://developer.valvesoftware.com/wiki/Team_Fortress_2_Dedicated_Server"
+}

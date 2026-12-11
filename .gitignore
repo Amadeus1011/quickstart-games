@@ -1,0 +1,5 @@
+data/
+*.tar.gz
+*.log
+panel-password.txt
+panel-secret.txt
