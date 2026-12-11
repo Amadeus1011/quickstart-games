@@ -6,21 +6,19 @@
 
 ## 一键部署
 
-仓库为私有，服务器上需要带上 GitHub Token（`repo` 权限即可）：
-
-```bash
-# 把 $GH_TOKEN 换成你的 PAT
-bash <(curl -fsSL -H "Authorization: token $GH_TOKEN" \
-  https://raw.githubusercontent.com/Amadeus1011/quickstart-games/main/setup.sh)
-```
-
-若把仓库改为公开，可以直接用 jsDelivr（国内更快）：
+服务器上执行这一条（root，TencentOS / CentOS / Ubuntu 均可）：
 
 ```bash
 bash <(curl -fsSL https://cdn.jsdelivr.net/gh/Amadeus1011/quickstart-games@main/setup.sh)
 ```
 
-也可以先下载再执行（更安全，可以先看脚本内容）：
+备选地址（jsDelivr 被墙或缓存未更新时用）：
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Amadeus1011/quickstart-games/main/setup.sh)
+```
+
+不想直接执行，可以先看再跑：
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/Amadeus1011/quickstart-games/main/setup.sh
@@ -28,26 +26,21 @@ less setup.sh
 sudo bash setup.sh
 ```
 
-> 私有仓库时，脚本内部 `git clone` 也需要凭证：
-> `REPO_URL=https://<PAT>@github.com/Amadeus1011/quickstart-games.git bash setup.sh`
+想固定到某个版本（推荐生产用），见下面「用 Release 资产」。
 
-### 用 Release 资产（推荐，版本固定）
+### 用 Release 资产（版本固定）
 
-每个版本都有一条固定的下载地址，不随 `main` 变动：
+每个版本有一条不变的下载地址，`REPO_REF` 一起钉住，避免踩到 `main` 的改动：
 
 ```bash
-# 下载 v1.0.0 的 setup.sh（私有仓库需要 token）
-curl -fL -H "Authorization: token $GH_TOKEN" -o setup.sh \
-  https://github.com/Amadeus1011/quickstart-games/releases/download/v1.0.0/setup.sh
-
-sudo REPO_URL="https://<PAT>@github.com/Amadeus1011/quickstart-games.git" \
-     REPO_REF=v1.0.0 bash setup.sh
+sudo REPO_REF=v1.0.0 bash <(curl -fsSL https://cdn.jsdelivr.net/gh/Amadeus1011/quickstart-games@v1.0.0/setup.sh)
 ```
 
-用 `gh` 更省事（自动带凭证）：
+或用 GitHub Release 直链：
 
 ```bash
-gh release download v1.0.0 -R Amadeus1011/quickstart-games -p setup.sh -O setup.sh --clobber
+curl -fsSL -o setup.sh https://github.com/Amadeus1011/quickstart-games/releases/download/v1.0.0/setup.sh
+sudo REPO_REF=v1.0.0 bash setup.sh
 ```
 
 发布新版本：
