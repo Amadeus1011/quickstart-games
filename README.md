@@ -31,6 +31,32 @@ sudo bash setup.sh
 > 私有仓库时，脚本内部 `git clone` 也需要凭证：
 > `REPO_URL=https://<PAT>@github.com/Amadeus1011/quickstart-games.git bash setup.sh`
 
+### 用 Release 资产（推荐，版本固定）
+
+每个版本都有一条固定的下载地址，不随 `main` 变动：
+
+```bash
+# 下载 v1.0.0 的 setup.sh（私有仓库需要 token）
+curl -fL -H "Authorization: token $GH_TOKEN" -o setup.sh \
+  https://github.com/Amadeus1011/quickstart-games/releases/download/v1.0.0/setup.sh
+
+sudo REPO_URL="https://<PAT>@github.com/Amadeus1011/quickstart-games.git" \
+     REPO_REF=v1.0.0 bash setup.sh
+```
+
+用 `gh` 更省事（自动带凭证）：
+
+```bash
+gh release download v1.0.0 -R Amadeus1011/quickstart-games -p setup.sh -O setup.sh --clobber
+```
+
+发布新版本：
+
+```bash
+git tag -a v1.0.1 -m "v1.0.1" && git push origin v1.0.1
+gh release create v1.0.1 setup.sh --title "v1.0.1" --notes "更新说明"
+```
+
 脚本做的事：安装 Docker 与 compose 插件 → 克隆本仓库到 `/opt/quickstart` → 把 `games/*` 复制到 `/srv/games`（已存在则跳过）→ 构建并启动面板容器 → 打印访问地址与随机密码。
 
 可用环境变量覆盖：
