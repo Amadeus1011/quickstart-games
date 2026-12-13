@@ -105,9 +105,17 @@ if ! docker compose version >/dev/null 2>&1; then
   fi
 fi
 
-# 提示镜像加速（拉取 Docker Hub 镜像失败时使用）
-if [ ! -f /etc/docker/daemon.json ]; then
-  warn "如拉取镜像超时，可写 /etc/docker/daemon.json 配置 registry-mirrors 后 systemctl restart docker"
+# 镜像加速：腾讯云 CVM 可直接使用内网 mirror.ccs.tencentyun.com，
+# 无需账号且不受公网 Docker Hub 访问限制影响。
+if [ -f /etc/docker/daemon.json ]; then
+  say "已存在 /etc/docker/daemon.json，保留现有镜像配置"
+elif curl -fsS --max-time 3 http://metadata.tencentyun.com/latest/meta-data/instance-id >/dev/null 2>&1; then
+  say "检测到腾讯云 CVM，配置内网镜像加速 mirror.ccs.tencentyun.com"
+  mkdir -p /etc/docker
+  printf '%s\n' '{"registry-mirrors":["https://mirror.ccs.tencentyun.com"]}' > /etc/docker/daemon.json
+  systemctl restart docker >/dev/null 2>&1 || warn "docker 重启失败，请检查 systemctl status docker"
+else
+  warn "未检测到腾讯云内网元数据；如拉取镜像超时，可自行配置 registry-mirrors"
 fi
 
 # ---------- 2. 脚本仓库 ----------
