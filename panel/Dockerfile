@@ -1,7 +1,9 @@
 ARG PANEL_BASE_IMAGE=docker:27-cli
 FROM ${PANEL_BASE_IMAGE}
 
-RUN apk add --no-cache python3 py3-flask docker-cli-compose
+ARG ALPINE_MIRROR=https://mirrors.cloud.tencent.com/alpine
+RUN sed -i "s#https://dl-cdn.alpinelinux.org/alpine#${ALPINE_MIRROR}#g" /etc/apk/repositories \
+ && apk add --no-cache python3 py3-flask docker-cli-compose
 
 WORKDIR /app
 COPY app.py /app/app.py
