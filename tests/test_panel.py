@@ -139,6 +139,54 @@ class PanelSettingsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(panel.configured_ports(game), ["17001/udp", "16262/udp"])
 
+    def test_mod_lines_are_converted_to_semicolon_format(self):
+        values = {
+            "SERVER_NAME": "QuickStartPZ",
+            "SERVER_PASSWORD": "",
+            "ADMIN_USERNAME": "admin",
+            "ADMIN_PASSWORD": "AdminPassword123",
+            "MOD_NAMES": "SimpleOverhaul\nHydrocraft",
+            "MOD_WORKSHOP_IDS": "2160432461\n2685168362",
+        }
+        with patch.object(panel, "container_status", return_value="stopped"):
+            response = self.client.post(
+                "/api/games/project-zomboid/settings", json={"values": values}
+            )
+        self.assertEqual(response.status_code, 200)
+        persisted = panel.load_env("project-zomboid")
+        self.assertEqual(persisted["MOD_NAMES"], "SimpleOverhaul;Hydrocraft")
+        self.assertEqual(persisted["MOD_WORKSHOP_IDS"], "2160432461;2685168362")
+
+    def test_mod_ids_reject_non_numeric_values(self):
+        values = {
+            "SERVER_NAME": "QuickStartPZ",
+            "SERVER_PASSWORD": "",
+            "ADMIN_USERNAME": "admin",
+            "ADMIN_PASSWORD": "AdminPassword123",
+            "MOD_WORKSHOP_IDS": "not-an-id",
+        }
+        with patch.object(panel, "container_status", return_value="stopped"):
+            response = self.client.post(
+                "/api/games/project-zomboid/settings", json={"values": values}
+            )
+        self.assertEqual(response.status_code, 400)
+
+    def test_cover_is_auto_detected_without_meta_entry(self):
+        game_dir = panel.GAMES_DIR / "project-zomboid"
+        (game_dir / "cover.png").write_bytes(b"png-bytes")
+        metadata = json.loads((game_dir / "meta.json").read_text(encoding="utf-8"))
+        metadata.pop("cover", None)
+        (game_dir / "meta.json").write_text(json.dumps(metadata), encoding="utf-8")
+        with patch.object(panel, "container_status", return_value="stopped"):
+            game = next(
+                item for item in self.client.get("/api/games").json
+                if item["slug"] == "project-zomboid"
+            )
+        self.assertEqual(game["coverUrl"], "/covers/project-zomboid/cover.png")
+        cover = self.client.get(game["coverUrl"])
+        self.assertEqual(cover.data, b"png-bytes")
+        cover.close()
+
     def test_dashboard_and_authenticated_game_cover_are_available(self):
         game_dir = panel.GAMES_DIR / "project-zomboid"
         (game_dir / "cover.svg").write_text("<svg/>", encoding="utf-8")
@@ -154,6 +202,7 @@ class PanelSettingsTests(unittest.TestCase):
         cover = self.client.get(game["coverUrl"])
         self.assertEqual(cover.status_code, 200)
         self.assertEqual(cover.data, b"<svg/>")
+        cover.close()
 
 
 if __name__ == "__main__":

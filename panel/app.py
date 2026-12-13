@@ -263,6 +263,9 @@ def run_action_background(slug, action):
 
 def validate_setting(setting, raw_value):
     value = str(raw_value).lower() if isinstance(raw_value, bool) else str(raw_value).strip()
+    if setting.get("type") == "textarea":
+        # 多行输入按行拆成游戏要求的分号分隔格式
+        value = ";".join(part.strip() for part in re.split(r"[\r\n]+", value) if part.strip())
     if any(character in value for character in ("\n", "\r", "\x00")):
         raise ValueError("不能包含换行符或空字符")
     if setting.get("required") and not value.strip() and not setting.get("allowEmpty"):
@@ -309,14 +312,18 @@ def prepare_game_directories(game):
             os.chown(directory, int(uid), int(gid))
 
 
+COVER_FILENAMES = ("cover.svg", "cover.png", "cover.jpg", "cover.webp")
+
+
 def get_game_cover(game):
-    cover = game.get("cover")
-    if not isinstance(cover, str) or not cover or Path(cover).name != cover:
-        return None
-    cover_path = (GAMES_DIR / game["slug"] / cover).resolve()
     game_root = (GAMES_DIR / game["slug"]).resolve()
-    if cover_path.is_relative_to(game_root) and cover_path.is_file():
-        return url_for("game_cover", slug=game["slug"], filename=cover)
+    candidates = [game["cover"]] if game.get("cover") else list(COVER_FILENAMES)
+    for candidate in candidates:
+        if not isinstance(candidate, str) or not candidate or Path(candidate).name != candidate:
+            continue
+        cover_path = (game_root / candidate).resolve()
+        if cover_path.is_relative_to(game_root) and cover_path.is_file():
+            return url_for("game_cover", slug=game["slug"], filename=candidate)
     return None
 
 
@@ -353,7 +360,10 @@ def game_cover(slug, filename):
     if Path(filename).name != filename:
         return "not found", 404
     game = get_game(slug)
-    if game is None or game.get("cover") != filename:
+    if game is None:
+        return "not found", 404
+    allowed = [game["cover"]] if game.get("cover") else list(COVER_FILENAMES)
+    if filename not in allowed:
         return "not found", 404
     cover_path = (GAMES_DIR / slug / filename).resolve()
     game_root = (GAMES_DIR / slug).resolve()
@@ -595,8 +605,16 @@ pre{background:#020617;border:1px solid var(--line);border-radius:8px;padding:10
 .modal-backdrop{position:fixed;inset:0;background:#020617cc;display:grid;place-items:center;padding:16px;z-index:5}
 .modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#151f32;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 25px 80px #0008}
 .modal h2{margin:0 0 8px;font-size:19px}.modal p{color:var(--dim);font-size:13px}
-.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:14px}.field input,.field select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0d1525;color:var(--txt)}
-.hint{color:var(--dim);font-size:12px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:14px}
+.field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0d1525;color:var(--txt);font:inherit}
+.field textarea{resize:vertical;min-height:76px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.hint{color:var(--dim);font-size:12px}.field-link{color:#7aa7ff;text-decoration:underline;margin-left:4px}
+.mod-group{margin-top:20px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#101a2b}
+.mod-group h3{margin:0 0 4px;font-size:15px}
+.mod-group .field{margin:12px 0}
+.mod-empty{color:var(--dim);font-size:13px}
+.mod-list{margin:0;padding-left:18px;color:var(--dim);font-size:12px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 </style></head><body>
 <header>
   <h1>QuickStart 开服面板</h1>
@@ -626,7 +644,11 @@ function renderField(field){
   const required=field.required&&!field.configured?' required':'';
   const value=field.type==='password'?'':esc(field.value??'');
   let input='';
-  if(field.type==='select'){
+  if(field.type==='textarea'){
+    const rows=field.rows||3;
+    const placeholder=field.placeholder?` placeholder="${esc(field.placeholder)}"`:'';
+    input=`<textarea name="${esc(field.key)}" rows="${rows}"${placeholder}${required}>${value}</textarea>`;
+  }else if(field.type==='select'){
     const options=(field.options||[]).map(option=>{
       const item=typeof option==='string'?{value:option,label:option}:option;
       return `<option value="${esc(item.value)}" ${String(field.value)===String(item.value)?'selected':''}>${esc(item.label||item.value)}</option>`;
@@ -643,7 +665,29 @@ function renderField(field){
     const placeholder=field.secret&&field.configured?'已设置（留空则保持不变）':'';
     input=`<input name="${esc(field.key)}" type="${type}" value="${value}"${min}${max}${maxLength}${minLength} placeholder="${placeholder}"${required}>`;
   }
-  return `<div class="field"><label>${esc(field.label)}${field.required?' *':''}</label>${input}${field.hint?`<span class="hint">${esc(field.hint)}</span>`:''}</div>`;
+  const link=field.hintLink?` <a class="field-link" href="${esc(field.hintLink)}" target="_blank" rel="noreferrer">打开创意工坊</a>`:'';
+  return `<div class="field"><label>${esc(field.label)}${field.required?' *':''}</label>${input}${field.hint?`<span class="hint">${esc(field.hint)}${link}</span>`:''}</div>`;
+}
+
+function parseModList(value){
+  return String(value??'').split(/[;\r\n]/).map(item=>item.trim()).filter(Boolean);
+}
+function renderModSection(slug,fields){
+  const names=parseModList(fields.find(f=>f.key==='MOD_NAMES')?.value);
+  const ids=parseModList(fields.find(f=>f.key==='MOD_WORKSHOP_IDS')?.value);
+  const count=Math.max(names.length,ids.length);
+  let summary='<p class="mod-empty">当前未启用 Mod。</p>';
+  if(count){
+    const rows=Array.from({length:count},(_,i)=>{
+      const name=names[i]||'（缺少 Mod 名称）';
+      const id=ids[i]||'缺少 ID';
+      return `<li>${esc(name)} <span class="hint">#${esc(id)}</span></li>`;
+    }).join('');
+    summary=`<ul class="mod-list">${rows}</ul>`;
+  }
+  const mismatch=count>0&&names.length!==ids.length;
+  const warn=mismatch?'<p class="hint" style="color:#ffd28a">Mod 名称与 Workshop ID 数量不一致，请成对填写。</p>':'';
+  return `<div class="mod-group"><h3>创意工坊 Mod</h3><p class="hint">订阅 Mod 后，把名称与对应 Workshop ID 成对填入；每行一个，保存时会自动转换为游戏要求的分号格式。</p>${summary}${warn}${fields.map(renderField).join('')}</div>`;
 }
 
 async function openSettings(slug){
@@ -656,9 +700,12 @@ async function openSettings(slug){
   if(!response.ok){modalRoot.innerHTML='';showMessage(data.error||'读取配置失败');return;}
   const game=gameCache.get(slug);
   const fields=data.settings||[];
-  const groups=[...new Set(fields.map(f=>f.group||'服务器设置'))];
-  const form=groups.map(group=>`<h3>${esc(group)}</h3>${fields.filter(f=>(f.group||'服务器设置')===group).map(renderField).join('')}`).join('');
-  modalRoot.innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><h2>配置 ${esc(game?.name||slug)}</h2><p>修改配置后需要先停止服务器；保存后再启动使设置生效。</p><form id="settings-form" data-slug="${esc(slug)}">${form}<div id="form-error" class="hint"></div><div class="modal-actions"><button type="button" data-close>取消</button><button type="submit" class="primary">保存配置</button></div></form></section></div>`;
+  const modFields=fields.filter(f=>f.section==='mods');
+  const baseFields=fields.filter(f=>f.section!=='mods');
+  const groups=[...new Set(baseFields.map(f=>f.group||'服务器设置'))];
+  const form=groups.map(group=>`<h3>${esc(group)}</h3>${baseFields.filter(f=>(f.group||'服务器设置')===group).map(renderField).join('')}`).join('');
+  const modSection=modFields.length?renderModSection(slug,modFields):'';
+  modalRoot.innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><h2>配置 ${esc(game?.name||slug)}</h2><p>修改配置后需要先停止服务器；保存后再启动使设置生效。</p><form id="settings-form" data-slug="${esc(slug)}">${form}${modSection}<div id="form-error" class="hint"></div><div class="modal-actions"><button type="button" data-close>取消</button><button type="submit" class="primary">保存配置</button></div></form></section></div>`;
   modalRoot.querySelector('[data-close]').addEventListener('click',()=>modalRoot.innerHTML='');
   modalRoot.querySelector('.modal-backdrop').addEventListener('click',ev=>{if(ev.target===ev.currentTarget)modalRoot.innerHTML='';});
   modalRoot.querySelector('#settings-form').addEventListener('submit',saveSettings);

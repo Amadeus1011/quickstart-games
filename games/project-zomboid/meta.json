@@ -80,21 +80,31 @@
     {
       "key": "MOD_NAMES",
       "label": "Mod 名称",
-      "type": "text",
+      "type": "textarea",
       "default": "",
-      "group": "游戏设置",
-      "maxLength": 1024,
-      "hint": "多个 Workshop Mod 名称用分号分隔；需同时填写对应的 Workshop ID。"
+      "section": "mods",
+      "group": "创意工坊 Mod",
+      "maxLength": 4096,
+      "rows": 3,
+      "pattern": "[A-Za-z0-9_.\\-;]*",
+      "patternMessage": "Mod 名称只允许字母、数字、下划线、点和连字符，多个用换行或分号分隔",
+      "placeholder": "例如：SimpleOverhaulTraitsAndOccupations",
+      "hint": "在创意工坊页面的 Mod 说明里能找到 Mod 名称（不是显示标题）。",
+      "hintLink": "https://steamcommunity.com/app/108600/workshop/"
     },
     {
       "key": "MOD_WORKSHOP_IDS",
       "label": "Workshop Mod ID",
-      "type": "text",
+      "type": "textarea",
       "default": "",
-      "group": "游戏设置",
-      "maxLength": 1024,
+      "section": "mods",
+      "group": "创意工坊 Mod",
+      "maxLength": 4096,
+      "rows": 3,
       "pattern": "[0-9;]*",
-      "patternMessage": "请输入数字 ID，多个 ID 用分号分隔"
+      "patternMessage": "请输入数字 ID，多个用换行或分号分隔",
+      "placeholder": "例如：2160432461",
+      "hint": "ID 是创意工坊链接里的数字，需要与上面的 Mod 名称按顺序一一对应。"
     },
     {
       "key": "MAX_RAM",
