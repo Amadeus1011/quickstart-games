@@ -9,6 +9,7 @@ INSTALL_DIR="${INSTALL_DIR:-/opt/quickstart}"
 GAMES_DIR="${GAMES_DIR:-/srv/games}"
 PANEL_PORT="${PANEL_PORT:-8080}"
 PANEL_PASSWORD="${PANEL_PASSWORD:-}"
+PANEL_BASE_IMAGE="${PANEL_BASE_IMAGE:-docker:27-cli}"
 
 say()  { printf '\033[1;32m[quickstart]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[quickstart]\033[0m %s\n' "$*"; }
@@ -31,16 +32,57 @@ install_pkgs() {
   fi
 }
 
+ensure_commands() {
+  local missing=()
+  local command_name
+  for command_name in "$@"; do
+    command -v "$command_name" >/dev/null 2>&1 || missing+=("$command_name")
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    install_pkgs "${missing[@]}"
+  fi
+}
+
+is_tencentos4() {
+  [ -r /etc/os-release ] || return 1
+  . /etc/os-release
+  [ "${VERSION_ID%%.*}" = "4" ] && {
+    [ "${ID:-}" = "tencentos" ] || [[ "${PRETTY_NAME:-}" == *TencentOS* ]]
+  }
+}
+
+configure_docker_repo() {
+  if is_tencentos4; then
+    say "检测到 TencentOS 4，使用兼容的 CentOS 9 Docker CE 软件源"
+    repo_file=/etc/yum.repos.d/docker-ce.repo
+    if [ -f "$repo_file" ] && ! grep -Eq 'download\.docker\.com/linux/centos|mirrors\.cloud\.tencent\.com/docker-ce/linux/centos' "$repo_file"; then
+      die "检测到自定义 Docker 软件源 $repo_file。为避免覆盖配置，请检查或备份该文件，再运行安装脚本。"
+    fi
+    cat > "$repo_file" <<'EOF'
+[docker-ce-stable]
+name=Docker CE Stable - $basearch
+baseurl=https://download.docker.com/linux/centos/9/$basearch/stable
+enabled=1
+gpgcheck=1
+gpgkey=https://download.docker.com/linux/centos/gpg
+EOF
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
+  else
+    yum-config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
+  fi
+}
+
 # ---------- 1. Docker ----------
 if ! command -v docker >/dev/null 2>&1; then
   say "安装 Docker（国内走腾讯云镜像源）"
   if command -v dnf >/dev/null 2>&1; then
     dnf install -y dnf-plugins-core
-    dnf config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
+    configure_docker_repo
     dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
   elif command -v yum >/dev/null 2>&1; then
     yum install -y yum-utils
-    yum-config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
+    configure_docker_repo
     yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
   else
     curl -fsSL https://get.docker.com | sh
@@ -68,7 +110,7 @@ if [ ! -f /etc/docker/daemon.json ]; then
 fi
 
 # ---------- 2. 脚本仓库 ----------
-install_pkgs git curl >/dev/null 2>&1 || install_pkgs git curl
+ensure_commands git curl
 
 SRC=""
 SELF="${BASH_SOURCE[0]:-}"
@@ -132,13 +174,15 @@ else
   chmod 600 "$SECRET_FILE"
 fi
 
-say "构建面板镜像"
-if ! docker build -q -t quickstart-panel:latest "$SRC/panel"; then
-  die "面板镜像构建失败，常见原因是访问 Docker Hub 超时。
-请先配置镜像加速后重新运行本脚本（可重复执行）：
-  mkdir -p /etc/docker
-  printf '%s\\n' '{\"registry-mirrors\":[\"https://docker.m.daocloud.io\"]}' > /etc/docker/daemon.json
-  systemctl restart docker"
+say "构建面板镜像（会显示拉取基础镜像和构建进度）"
+if ! docker build --progress=plain \
+  --build-arg "PANEL_BASE_IMAGE=$PANEL_BASE_IMAGE" \
+  -t quickstart-panel:latest "$SRC/panel"; then
+  die "面板镜像构建失败。请根据上方 Docker 错误检查服务器磁盘空间、DNS、出站 HTTPS 和镜像仓库连通性。
+若配置镜像加速，请先备份并合并已有 /etc/docker/daemon.json，不要直接覆盖现有配置；修改后运行：
+  systemctl restart docker
+  docker pull $PANEL_BASE_IMAGE
+拉取成功后重新运行本脚本即可。也可设置 PANEL_BASE_IMAGE 指向可访问的镜像仓库。"
 fi
 
 say "启动面板容器"
