@@ -53,7 +53,7 @@ is_tencentos4() {
 
 configure_docker_repo() {
   if is_tencentos4; then
-    say "检测到 TencentOS 4，使用兼容的 CentOS 9 Docker CE 软件源"
+    say "检测到 TencentOS 4，使用腾讯云镜像站的 CentOS 9 Docker CE 软件源"
     repo_file=/etc/yum.repos.d/docker-ce.repo
     if [ -f "$repo_file" ] && ! grep -Eq 'download\.docker\.com/linux/centos|mirrors\.cloud\.tencent\.com/docker-ce/linux/centos' "$repo_file"; then
       die "检测到自定义 Docker 软件源 $repo_file。为避免覆盖配置，请检查或备份该文件，再运行安装脚本。"
@@ -61,10 +61,10 @@ configure_docker_repo() {
     cat > "$repo_file" <<'EOF'
 [docker-ce-stable]
 name=Docker CE Stable - $basearch
-baseurl=https://download.docker.com/linux/centos/9/$basearch/stable
+baseurl=https://mirrors.cloud.tencent.com/docker-ce/linux/centos/9/$basearch/stable
 enabled=1
 gpgcheck=1
-gpgkey=https://download.docker.com/linux/centos/gpg
+gpgkey=https://mirrors.cloud.tencent.com/docker-ce/linux/centos/gpg
 EOF
   elif command -v dnf >/dev/null 2>&1; then
     dnf config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
