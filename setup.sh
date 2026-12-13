@@ -76,13 +76,14 @@ EOF
 # ---------- 1. Docker ----------
 if ! command -v docker >/dev/null 2>&1; then
   say "安装 Docker（国内走腾讯云镜像源）"
+  # 必须先写好仓库地址再执行任何 dnf 操作：dnf 会刷新全部仓库，
+  # 旧的 docker-ce.repo 会让 dnf-plugins-core 安装阶段就直接失败。
+  configure_docker_repo
   if command -v dnf >/dev/null 2>&1; then
     dnf install -y dnf-plugins-core
-    configure_docker_repo
     dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
   elif command -v yum >/dev/null 2>&1; then
     yum install -y yum-utils
-    configure_docker_repo
     yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
   else
     curl -fsSL https://get.docker.com | sh
