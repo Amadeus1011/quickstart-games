@@ -86,7 +86,7 @@
       "group": "创意工坊 Mod",
       "maxLength": 4096,
       "rows": 3,
-      "pattern": "[A-Za-z0-9_.\\-;]*",
+      "pattern": "[A-Za-z0-9_.;-]*",
       "patternMessage": "Mod 名称只允许字母、数字、下划线、点和连字符，多个用换行或分号分隔",
       "placeholder": "例如：SimpleOverhaulTraitsAndOccupations",
       "hint": "在创意工坊页面的 Mod 说明里能找到 Mod 名称（不是显示标题）。",

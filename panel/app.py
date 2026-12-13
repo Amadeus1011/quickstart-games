@@ -670,7 +670,7 @@ function renderField(field){
 }
 
 function parseModList(value){
-  return String(value??'').split(/[;\r\n]/).map(item=>item.trim()).filter(Boolean);
+  return String(value??'').split(/[;\\r\\n]/).map(item=>item.trim()).filter(Boolean);
 }
 function renderModSection(slug,fields){
   const names=parseModList(fields.find(f=>f.key==='MOD_NAMES')?.value);
