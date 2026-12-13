@@ -3,3 +3,5 @@ data/
 *.log
 panel-password.txt
 panel-secret.txt
+__pycache__/
+*.pyc
