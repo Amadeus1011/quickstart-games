@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title">
+  <title id="title">QuickStart Project Zomboid Server</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#243442"/><stop offset="1" stop-color="#111a20"/></linearGradient>
+    <linearGradient id="fog" x2="1"><stop stop-color="#a9a27c" stop-opacity=".05"/><stop offset=".55" stop-color="#b5ae86" stop-opacity=".34"/><stop offset="1" stop-color="#a9a27c" stop-opacity=".02"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <circle cx="490" cy="94" r="50" fill="#d5c887" opacity=".65"/>
+  <path d="M0 244h640v116H0z" fill="#18211f"/>
+  <path d="m38 257 30-92 32 92zm-8-91h76v7H30zm13 40h45v4H43zm-1 27h47v4H42zM535 252l31-111 34 111zm-8-111h80v8h-80zm13 43h53v4h-53zm-2 31h57v4h-57z" fill="#11191b"/>
+  <path d="M0 274c125-24 198 30 314 3s220-23 326 6v77H0z" fill="url(#fog)"/>
+  <path d="M0 317c148-27 259 15 382-2s180-9 258 1v44H0z" fill="#252a21"/>
+  <g fill="#e4e0cb" font-family="system-ui,sans-serif"><text x="36" y="64" font-size="16" letter-spacing="5" opacity=".8">QUICKSTART SURVIVAL</text><text x="34" y="151" font-size="47" font-weight="800">PROJECT</text><text x="34" y="207" font-size="47" font-weight="800">ZOMBOID</text></g>
+  <path d="M564 230h18l7 16h-9l-7 17-9-17h-9z" fill="#c8bd81"/>
+</svg>

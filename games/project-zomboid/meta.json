@@ -1,0 +1,163 @@
+{
+  "name": "Project Zomboid",
+  "description": "Project Zomboid 专用服务器。首次启动需下载服务端文件并生成配置，请查看实时日志。",
+  "ports": ["16261/udp", "16262/udp"],
+  "appid": 380870,
+  "docs": "https://pzwiki.net/wiki/Dedicated_server",
+  "imageSource": "https://github.com/Renegade-Master/zomboid-dedicated-server",
+  "cover": "cover.svg",
+  "dataOwnership": {"uid": 1000, "gid": 1000, "paths": ["ZomboidConfig", "ZomboidDedicatedServer"]},
+  "readyLogMarker": "LuaNet: Initialization [DONE]",
+  "portSettings": [
+    {"key": "DEFAULT_PORT", "protocol": "udp", "default": 16261},
+    {"key": "UDP_PORT", "protocol": "udp", "default": 16262}
+  ],
+  "settings": [
+    {
+      "key": "SERVER_NAME",
+      "label": "服务器名称",
+      "type": "text",
+      "default": "QuickStartPZ",
+      "required": true,
+      "group": "基础设置",
+      "maxLength": 64,
+      "pattern": "[A-Za-z0-9]+",
+      "patternMessage": "名称只允许字母和数字"
+    },
+    {
+      "key": "SERVER_PASSWORD",
+      "label": "加入服务器密码",
+      "type": "password",
+      "default": "",
+      "secret": true,
+      "group": "基础设置",
+      "maxLength": 64,
+      "pattern": "[A-Za-z0-9]+",
+      "patternMessage": "密码只允许字母和数字"
+    },
+    {
+      "key": "ADMIN_USERNAME",
+      "label": "管理员用户名",
+      "type": "text",
+      "default": "admin",
+      "required": true,
+      "group": "管理",
+      "maxLength": 32,
+      "pattern": "[A-Za-z0-9]+",
+      "patternMessage": "管理员用户名只允许字母和数字"
+    },
+    {
+      "key": "ADMIN_PASSWORD",
+      "label": "管理员密码",
+      "type": "password",
+      "default": "",
+      "required": true,
+      "secret": true,
+      "group": "管理",
+      "maxLength": 64,
+      "pattern": "[A-Za-z0-9]+",
+      "patternMessage": "管理员密码只允许字母和数字",
+      "minLength": 12
+    },
+    {
+      "key": "MAX_PLAYERS",
+      "label": "最大玩家数",
+      "type": "number",
+      "default": "8",
+      "min": 1,
+      "max": 32,
+      "group": "游戏设置"
+    },
+    {
+      "key": "MAP_NAMES",
+      "label": "地图",
+      "type": "text",
+      "default": "Muldraugh, KY",
+      "group": "游戏设置",
+      "maxLength": 256,
+      "hint": "可用分号分隔多个地图名。"
+    },
+    {
+      "key": "MOD_NAMES",
+      "label": "Mod 名称",
+      "type": "text",
+      "default": "",
+      "group": "游戏设置",
+      "maxLength": 1024,
+      "hint": "多个 Workshop Mod 名称用分号分隔；需同时填写对应的 Workshop ID。"
+    },
+    {
+      "key": "MOD_WORKSHOP_IDS",
+      "label": "Workshop Mod ID",
+      "type": "text",
+      "default": "",
+      "group": "游戏设置",
+      "maxLength": 1024,
+      "pattern": "[0-9;]*",
+      "patternMessage": "请输入数字 ID，多个 ID 用分号分隔"
+    },
+    {
+      "key": "MAX_RAM",
+      "label": "服务端最大内存",
+      "type": "select",
+      "default": "1024m",
+      "options": ["1024m", "1536m", "2048m", "3072m", "4096m"],
+      "group": "高级设置",
+      "hint": "2GB 实例仅适合低人数、无 Mod 的测试；多人或 Mod 建议至少 4GB，且不要分配全部系统内存。"
+    },
+    {
+      "key": "PZ_IMAGE",
+      "label": "容器镜像仓库",
+      "type": "select",
+      "default": "quay.io/renegade_master/zomboid-dedicated-server:latest",
+      "options": [
+        "quay.io/renegade_master/zomboid-dedicated-server:latest",
+        "ghcr.io/renegade-master/zomboid-dedicated-server:latest",
+        "docker.io/renegademaster/zomboid-dedicated-server:latest"
+      ],
+      "group": "高级设置",
+      "hint": "若某个仓库在当前网络不可达，可停止服务器后切换仓库并重试。"
+    },
+    {
+      "key": "AUTOSAVE_INTERVAL",
+      "label": "自动保存间隔（分钟）",
+      "type": "number",
+      "default": "15",
+      "min": 0,
+      "max": 1440,
+      "group": "高级设置"
+    },
+    {
+      "key": "PAUSE_ON_EMPTY",
+      "label": "空服时暂停时间",
+      "type": "boolean",
+      "default": "true",
+      "group": "高级设置"
+    },
+    {
+      "key": "PUBLIC_SERVER",
+      "label": "允许玩家直接加入（不使用白名单）",
+      "type": "boolean",
+      "default": "true",
+      "group": "网络"
+    },
+    {
+      "key": "DEFAULT_PORT",
+      "label": "游戏 UDP 端口",
+      "type": "number",
+      "default": "16261",
+      "min": 1024,
+      "max": 65535,
+      "group": "网络"
+    },
+    {
+      "key": "UDP_PORT",
+      "label": "附加 UDP 端口",
+      "type": "number",
+      "default": "16262",
+      "min": 1024,
+      "max": 65535,
+      "group": "网络"
+    }
+  ]
+}

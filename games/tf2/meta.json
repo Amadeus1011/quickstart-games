@@ -3,5 +3,67 @@
   "description": "免费（F2P）Steam 游戏的官方专用服务器，约 1GB 内存起步，首次下载约 15GB。",
   "ports": ["27015/udp", "27015/tcp", "27020/udp"],
   "appid": 232250,
-  "docs": "https://developer.valvesoftware.com/wiki/Team_Fortress_2_Dedicated_Server"
+  "docs": "https://developer.valvesoftware.com/wiki/Team_Fortress_2_Dedicated_Server",
+  "cover": "cover.svg",
+  "portSettings": [
+    {"key": "GAME_PORT", "protocol": "udp", "default": 27015},
+    {"key": "GAME_PORT", "protocol": "tcp", "default": 27015},
+    {"key": "TV_PORT", "protocol": "udp", "default": 27020}
+  ],
+  "settings": [
+    {
+      "key": "SRCDS_HOSTNAME",
+      "label": "服务器名称",
+      "type": "text",
+      "default": "QuickStart TF2 Server",
+      "group": "基础设置",
+      "maxLength": 64
+    },
+    {
+      "key": "SRCDS_MAP",
+      "label": "开服地图",
+      "type": "text",
+      "default": "ctf_2fort",
+      "group": "基础设置",
+      "maxLength": 64,
+      "pattern": "[A-Za-z0-9_-]+",
+      "patternMessage": "地图名只允许字母、数字、下划线和连字符"
+    },
+    {
+      "key": "SRCDS_MAXPLAYERS",
+      "label": "最大玩家数",
+      "type": "number",
+      "default": "24",
+      "min": 1,
+      "max": 32,
+      "group": "基础设置",
+      "hint": "服务器硬件资源有限时建议先使用较低人数。"
+    },
+    {
+      "key": "SRCDS_TICKRATE",
+      "label": "Tick rate",
+      "type": "select",
+      "default": "66",
+      "options": ["33", "66"],
+      "group": "高级设置"
+    },
+    {
+      "key": "GAME_PORT",
+      "label": "游戏端口",
+      "type": "number",
+      "default": "27015",
+      "min": 1024,
+      "max": 65535,
+      "group": "网络"
+    },
+    {
+      "key": "TV_PORT",
+      "label": "SourceTV 端口",
+      "type": "number",
+      "default": "27020",
+      "min": 1024,
+      "max": 65535,
+      "group": "网络"
+    }
+  ]
 }

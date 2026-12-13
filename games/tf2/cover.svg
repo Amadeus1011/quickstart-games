@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title">
+  <title id="title">QuickStart TF2 Server</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#6c2e24"/><stop offset="1" stop-color="#181c2a"/></linearGradient>
+    <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#e5a84b"/><stop offset="1" stop-color="#6f3a29"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <circle cx="490" cy="100" r="60" fill="#ffce79" opacity=".8"/>
+  <path d="M0 248 145 171l88 67 114-102 130 102 74-59 89 65v116H0Z" fill="#292b35"/>
+  <path d="M0 285h640v75H0z" fill="url(#ground)"/>
+  <path d="m0 295 175-23 131 26 146-24 188 23v12H0z" fill="#f2bd66" opacity=".65"/>
+  <g fill="#f6e8d0" font-family="system-ui,sans-serif"><text x="36" y="72" font-size="17" letter-spacing="5" opacity=".8">QUICKSTART SERVER</text><text x="34" y="157" font-size="55" font-weight="800">TEAM</text><text x="34" y="215" font-size="55" font-weight="800">FORTRESS 2</text></g>
+  <path d="M528 242h58v58h-58z" fill="#c84032"/><path d="m542 289 15-37 15 37-15-9z" fill="#fff0db"/>
+</svg>

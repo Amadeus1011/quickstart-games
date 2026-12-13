@@ -1,0 +1,32 @@
+name: game-project-zomboid
+
+services:
+  server:
+    image: ${PZ_IMAGE:-quay.io/renegade_master/zomboid-dedicated-server:latest}
+    container_name: game-project-zomboid
+    restart: unless-stopped
+    stop_grace_period: 2m
+    environment:
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      AUTOSAVE_INTERVAL: "${AUTOSAVE_INTERVAL:-15}"
+      DEFAULT_PORT: "${DEFAULT_PORT:-16261}"
+      GAME_VERSION: "${GAME_VERSION:-public}"
+      MAP_NAMES: "${MAP_NAMES:-Muldraugh, KY}"
+      MAX_PLAYERS: "${MAX_PLAYERS:-8}"
+      MAX_RAM: "${MAX_RAM:-1024m}"
+      MOD_NAMES: "${MOD_NAMES:-}"
+      MOD_WORKSHOP_IDS: "${MOD_WORKSHOP_IDS:-}"
+      PAUSE_ON_EMPTY: "${PAUSE_ON_EMPTY:-true}"
+      PUBLIC_SERVER: "${PUBLIC_SERVER:-true}"
+      SERVER_NAME: "${SERVER_NAME:-QuickStart_PZ}"
+      SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
+      UDP_PORT: "${UDP_PORT:-16262}"
+      USE_STEAM: "${USE_STEAM:-true}"
+      TZ: "Asia/Shanghai"
+    ports:
+      - "${DEFAULT_PORT:-16261}:${DEFAULT_PORT:-16261}/udp"
+      - "${UDP_PORT:-16262}:${UDP_PORT:-16262}/udp"
+    volumes:
+      - ./ZomboidDedicatedServer:/home/steam/ZomboidDedicatedServer
+      - ./ZomboidConfig:/home/steam/Zomboid

@@ -144,8 +144,26 @@ for game_path in "$SRC"/games/*/; do
   slug="$(basename "$game_path")"
   target="$GAMES_DIR/$slug"
   if [ -d "$target" ]; then
-    say "游戏已存在，仅更新描述：$slug"
-    cp -f "$game_path/meta.json" "$target/meta.json" 2>/dev/null || true
+    say "游戏已存在，更新模板元数据：$slug"
+    if ! cp -f "$game_path/meta.json" "$target/meta.json"; then
+      warn "无法更新 $target/meta.json；请检查权限"
+    fi
+    if [ -f "$game_path/cover.svg" ]; then
+      if ! cp -f "$game_path/cover.svg" "$target/cover.svg"; then
+        warn "无法更新 $target/cover.svg；请检查权限"
+      fi
+    fi
+    if [ -f "$game_path/compose.yml" ] && [ ! -f "$target/compose.yml" ]; then
+      cp -a "$game_path/compose.yml" "$target/compose.yml"
+    fi
+    if [ -f "$game_path/.env" ] && [ ! -f "$target/.env" ]; then
+      cp -a "$game_path/.env" "$target/.env"
+    fi
+    for template_file in compose.yml Dockerfile entrypoint.sh; do
+      if [ -f "$game_path/$template_file" ] && [ ! -f "$target/$template_file" ]; then
+        cp -a "$game_path/$template_file" "$target/$template_file"
+      fi
+    done
   else
     say "安装游戏模板：$slug"
     cp -a "$game_path" "$target"
