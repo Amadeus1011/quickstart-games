@@ -21,7 +21,9 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 ACTIONS = {"start": ["up", "-d"], "stop": ["down"], "restart": ["restart"]}
 OPERATIONS = {}
-OPERATIONS_LOCK = threading.Lock()
+OPERATIONS_LOCK = threading.RLock()
+READY_CHECK_TIMES = {}
+READY_GAMES = set()
 
 
 def load_games():
@@ -176,13 +178,46 @@ def container_status(slug):
 def game_state(game, operation=None):
     state = container_status(game["slug"])
     ready_marker = game.get("readyLogMarker")
+    if state != "running":
+        with OPERATIONS_LOCK:
+            READY_CHECK_TIMES.pop(game["slug"], None)
+            READY_GAMES.discard(game["slug"])
+    elif game["slug"] in READY_GAMES:
+        return "running"
     if state == "running" and ready_marker:
         if operation is None:
             operation = operation_snapshot(game["slug"])
         if operation and operation.get("ready"):
             return "running"
+        if operation and operation.get("status") in {"queued", "running"}:
+            return "starting"
+        now = time.monotonic()
+        with OPERATIONS_LOCK:
+            last_check = READY_CHECK_TIMES.get(game["slug"], 0)
+            if now - last_check < 15:
+                return "starting"
+            READY_CHECK_TIMES[game["slug"]] = now
         try:
-            result = run_compose(game["slug"], "logs", "--tail", "500", "--no-color", timeout=10)
+            containers = subprocess.run(
+                [
+                    "docker", "ps", "-q",
+                    "--filter", f"label=com.docker.compose.project=game-{game['slug']}",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if containers.returncode != 0:
+                raise RuntimeError((containers.stderr or "无法检查启动容器").strip())
+            container_ids = containers.stdout.split()
+            if not container_ids:
+                return "starting"
+            result = subprocess.run(
+                ["docker", "logs", "--tail", "300", container_ids[0]],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise RuntimeError(f"无法读取启动日志：{error}") from error
         if result.returncode != 0:
@@ -190,6 +225,7 @@ def game_state(game, operation=None):
         if ready_marker not in result.stdout + result.stderr:
             return "starting"
         with OPERATIONS_LOCK:
+            READY_GAMES.add(game["slug"])
             operation = OPERATIONS.get(game["slug"])
             if operation:
                 operation["ready"] = True
@@ -395,13 +431,20 @@ def api_games():
             status_error = str(error)
         operation = operation_snapshot(game["slug"])
         busy = bool(operation and operation["status"] in {"queued", "running"})
+        public_operation = None
+        if operation:
+            public_operation = {
+                "action": operation["action"],
+                "status": operation["status"],
+                "ready": operation.get("ready", False),
+            }
         games.append({
             **game,
             "ports": configured_ports(game),
             "coverUrl": get_game_cover(game),
             "state": "starting" if busy else state,
             "running": state == "running",
-            "operation": operation,
+            "operation": public_operation,
             "statusError": status_error,
             "missingSettings": get_missing_required_settings(game),
         })
@@ -425,6 +468,8 @@ def api_action(slug, action):
         if previous and previous["status"] in {"queued", "running"}:
             return jsonify(ok=False, error="该游戏正在处理中，请稍候。"), 409
         OPERATIONS[slug] = {"action": action, "status": "queued", "output": "", "ready": False}
+        READY_GAMES.discard(slug)
+        READY_CHECK_TIMES.pop(slug, None)
     try:
         if action in {"start", "restart"}:
             try:
@@ -832,4 +877,8 @@ setInterval(refresh, 5000);
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PANEL_PORT", "8080")))
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PANEL_PORT", "8080")),
+        threaded=True,
+    )

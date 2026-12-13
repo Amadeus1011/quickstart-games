@@ -33,21 +33,21 @@ sudo bash setup.sh
 每个版本有一条不变的下载地址，`REPO_REF` 一起钉住，避免踩到 `main` 的改动：
 
 ```bash
-sudo REPO_REF=v1.0.0 bash <(curl -fsSL https://cdn.jsdelivr.net/gh/Amadeus1011/quickstart-games@v1.0.0/setup.sh)
+sudo REPO_REF=v1.0.1 bash <(curl -fsSL https://cdn.jsdelivr.net/gh/Amadeus1011/quickstart-games@v1.0.1/setup.sh)
 ```
 
 或用 GitHub Release 直链：
 
 ```bash
-curl -fsSL -o setup.sh https://github.com/Amadeus1011/quickstart-games/releases/download/v1.0.0/setup.sh
-sudo REPO_REF=v1.0.0 bash setup.sh
+curl -fsSL -o setup.sh https://github.com/Amadeus1011/quickstart-games/releases/download/v1.0.1/setup.sh
+sudo REPO_REF=v1.0.1 bash setup.sh
 ```
 
 发布新版本：
 
 ```bash
-git tag -a v1.0.1 -m "v1.0.1" && git push origin v1.0.1
-gh release create v1.0.1 setup.sh --title "v1.0.1" --notes "更新说明"
+git tag -a v1.0.2 -m "v1.0.2" && git push origin v1.0.2
+gh release create v1.0.2 setup.sh --title "v1.0.2" --notes "更新说明"
 ```
 
 脚本做的事：安装 Docker 与 compose 插件 → 克隆本仓库到 `/opt/quickstart` → 安装或更新游戏模板元数据和原创封面（保留已有配置与存档）→ 显示构建进度并构建面板容器 → 启动面板 → 打印访问地址与随机密码。TencentOS Server 4 会使用兼容的 CentOS 9 Docker CE 软件源。
@@ -134,18 +134,13 @@ done
 
 **拉镜像超时**（例如 `registry-1.docker.io` 连接超时）
 
-先确认服务器能访问所配置的镜像仓库；镜像加速地址的可用性因网络环境而异。若 `/etc/docker/daemon.json` 不存在，可创建并配置一个可用的 registry mirror：
+面板构建需要下载基础镜像。安装脚本默认从 Docker 镜像代理拉取 `docker:27-cli`，避免直接连接 Docker Hub；也可以在运行安装脚本时指定其他可访问的基础镜像：
 
 ```bash
-mkdir -p /etc/docker
-cat >/etc/docker/daemon.json <<'JSON'
-{ "registry-mirrors": ["https://docker.m.daocloud.io"] }
-JSON
-systemctl restart docker
-docker pull docker:27-cli
+sudo env PANEL_BASE_IMAGE='你的仓库/library/docker:27-cli' bash /opt/quickstart/setup.sh
 ```
 
-如果该文件已存在，不要直接覆盖；先备份并将 `registry-mirrors` 合并到现有 JSON 配置。确认 `docker pull` 成功后，重新运行 `bash /opt/quickstart/setup.sh`。构建过程会输出详细进度，失败时以上方 Docker 错误为准。
+`registry-mirrors` 只影响 Docker daemon 的镜像拉取；BuildKit 构建时解析 `FROM` 的基础镜像仍可能直连 Docker Hub。因此脚本显式设置构建基础镜像，而不会仅依赖 daemon 镜像加速配置。若修改 `/etc/docker/daemon.json`，不要直接覆盖已有文件；请先备份并合并配置。
 
 **PZ 容器目录权限**：模板会在首次启动前创建存档目录，并将新目录属主设为容器要求的 UID/GID `1000:1000`。已有目录不会自动递归修改属主；若是旧部署产生的目录，请先备份，再按镜像文档检查权限。
 

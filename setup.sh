@@ -9,7 +9,8 @@ INSTALL_DIR="${INSTALL_DIR:-/opt/quickstart}"
 GAMES_DIR="${GAMES_DIR:-/srv/games}"
 PANEL_PORT="${PANEL_PORT:-8080}"
 PANEL_PASSWORD="${PANEL_PASSWORD:-}"
-PANEL_BASE_IMAGE="${PANEL_BASE_IMAGE:-docker:27-cli}"
+PANEL_BASE_IMAGE="${PANEL_BASE_IMAGE:-docker.m.daocloud.io/library/docker:27-cli}"
+IS_TENCENT_CVM=false
 
 say()  { printf '\033[1;32m[quickstart]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[quickstart]\033[0m %s\n' "$*"; }
@@ -107,9 +108,13 @@ fi
 
 # 镜像加速：腾讯云 CVM 可直接使用内网 mirror.ccs.tencentyun.com，
 # 无需账号且不受公网 Docker Hub 访问限制影响。
+if curl -fsS --max-time 3 http://metadata.tencentyun.com/latest/meta-data/instance-id >/dev/null 2>&1; then
+  IS_TENCENT_CVM=true
+fi
+
 if [ -f /etc/docker/daemon.json ]; then
   say "已存在 /etc/docker/daemon.json，保留现有镜像配置"
-elif curl -fsS --max-time 3 http://metadata.tencentyun.com/latest/meta-data/instance-id >/dev/null 2>&1; then
+elif [ "$IS_TENCENT_CVM" = true ]; then
   say "检测到腾讯云 CVM，配置内网镜像加速 mirror.ccs.tencentyun.com"
   mkdir -p /etc/docker
   printf '%s\n' '{"registry-mirrors":["https://mirror.ccs.tencentyun.com"]}' > /etc/docker/daemon.json
@@ -117,6 +122,8 @@ elif curl -fsS --max-time 3 http://metadata.tencentyun.com/latest/meta-data/inst
 else
   warn "未检测到腾讯云内网元数据；如拉取镜像超时，可自行配置 registry-mirrors"
 fi
+
+say "面板构建基础镜像：$PANEL_BASE_IMAGE"
 
 # ---------- 2. 脚本仓库 ----------
 ensure_commands git curl
@@ -205,10 +212,10 @@ say "构建面板镜像（会显示拉取基础镜像和构建进度）"
 if ! docker build --progress=plain \
   --build-arg "PANEL_BASE_IMAGE=$PANEL_BASE_IMAGE" \
   -t quickstart-panel:latest "$SRC/panel"; then
-  die "面板镜像构建失败。请根据上方 Docker 错误检查服务器磁盘空间、DNS、出站 HTTPS 和镜像仓库连通性。
+  die "面板镜像构建失败。请根据上方 Docker 错误检查服务器磁盘空间、DNS、出站 HTTPS 和基础镜像仓库连通性。
 若配置镜像加速，请先备份并合并已有 /etc/docker/daemon.json，不要直接覆盖现有配置；修改后运行：
   systemctl restart docker
-  docker pull $PANEL_BASE_IMAGE
+  docker pull \"$PANEL_BASE_IMAGE\"
 拉取成功后重新运行本脚本即可。也可设置 PANEL_BASE_IMAGE 指向可访问的镜像仓库。"
 fi
 
